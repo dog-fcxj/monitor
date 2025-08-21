@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  service-monitor:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./monitor.db:/app/monitor.db
+      - ./logs:/app/logs
+    environment:
+      - FLASK_ENV=production
+    restart: unless-stopped

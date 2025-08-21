@@ -95,6 +95,15 @@ To manually send a report at any time:
 2. Scroll to the "Manual Report" section
 3. Click the "Send Report Now" button
 
+## Deployment
+
+Detailed deployment instructions can be found in [DEPLOYMENT.md](DEPLOYMENT.md). The application can be deployed in several ways:
+
+1. **Linux with Systemd**: Using the provided `deploy.sh` script
+2. **Windows**: Using the provided `deploy.bat` script
+3. **Docker**: Using the provided `Dockerfile` and `docker-compose.yml`
+4. **Manual Deployment**: Following the steps in the deployment guide
+
 ## Usage
 
 1. Start the application:
@@ -129,7 +138,12 @@ service-monitor/
 ├── config.py              # Configuration settings
 ├── run.py                 # Application entry point
 ├── requirements.txt       # Python dependencies
-└── README.md              # This file
+├── deploy.sh              # Linux deployment script
+├── deploy.bat             # Windows deployment script
+├── Dockerfile             # Docker configuration
+├── docker-compose.yml     # Docker Compose configuration
+├── README.md              # This file
+└── DEPLOYMENT.md          # Deployment guide
 ```
 
 ## API Endpoints
