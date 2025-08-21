@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Service Monitor{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="refresh-btn">
+            Refresh
+        </button>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-success mb-3">
+            <div class="card-header">Up</div>
+            <div class="card-body">
+                <h5 class="card-title" id="up-count">0</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-danger mb-3">
+            <div class="card-header">Down</div>
+            <div class="card-body">
+                <h5 class="card-title" id="down-count">0</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning mb-3">
+            <div class="card-header">Warning</div>
+            <div class="card-body">
+                <h5 class="card-title" id="warning-count">0</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info mb-3">
+            <div class="card-header">Total</div>
+            <div class="card-body">
+                <h5 class="card-title" id="total-count">0</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <h2>Service Status</h2>
+        <div class="table-responsive">
+            <table class="table table-striped table-sm">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Host</th>
+                        <th>Port</th>
+                        <th>Status</th>
+                        <th>Response Time</th>
+                        <th>Last Checked</th>
+                    </tr>
+                </thead>
+                <tbody id="services-table-body">
+                    <!-- Service data will be populated by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <h2>Service Status History</h2>
+        <canvas id="status-chart"></canvas>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Function to update dashboard statistics
+    function updateStats() {
+        fetch('/api/services')
+            .then(response => response.json())
+            .then(services => {
+                // Update service counts
+                document.getElementById('total-count').textContent = services.length;
+                
+                // Fetch check results for each service
+                let upCount = 0;
+                let downCount = 0;
+                let warningCount = 0;
+                
+                services.forEach(service => {
+                    fetch(`/api/check_results?service_id=${service.id}`)
+                        .then(response => response.json())
+                        .then(results => {
+                            if (results.length > 0) {
+                                const latest = results[0];
+                                if (latest.status === 'up') upCount++;
+                                else if (latest.status === 'down') downCount++;
+                                else if (latest.status === 'warning') warningCount++;
+                                
+                                // Update counts in UI
+                                document.getElementById('up-count').textContent = upCount;
+                                document.getElementById('down-count').textContent = downCount;
+                                document.getElementById('warning-count').textContent = warningCount;
+                            }
+                        });
+                });
+            });
+    }
+
+    // Function to update services table
+    function updateServicesTable() {
+        fetch('/api/services')
+            .then(response => response.json())
+            .then(services => {
+                const tableBody = document.getElementById('services-table-body');
+                tableBody.innerHTML = '';
+                
+                services.forEach(service => {
+                    const row = document.createElement('tr');
+                    
+                    // Fetch latest check result for this service
+                    fetch(`/api/check_results?service_id=${service.id}`)
+                        .then(response => response.json())
+                        .then(results => {
+                            let status = 'Unknown';
+                            let responseTime = 'N/A';
+                            let lastChecked = 'Never';
+                            
+                            if (results.length > 0) {
+                                const latest = results[0];
+                                status = latest.status;
+                                responseTime = latest.response_time ? `${latest.response_time} ms` : 'N/A';
+                                lastChecked = latest.checked_at;
+                            }
+                            
+                            row.innerHTML = `
+                                <td>${service.name}</td>
+                                <td>${service.host}</td>
+                                <td>${service.port || 'N/A'}</td>
+                                <td><span class="badge bg-${status === 'up' ? 'success' : status === 'down' ? 'danger' : 'warning'}">${status}</span></td>
+                                <td>${responseTime}</td>
+                                <td>${lastChecked}</td>
+                            `;
+                            
+                            tableBody.appendChild(row);
+                        });
+                });
+            });
+    }
+
+    // Initialize dashboard
+    document.addEventListener('DOMContentLoaded', function() {
+        updateStats();
+        updateServicesTable();
+        
+        // Set up refresh button
+        document.getElementById('refresh-btn').addEventListener('click', function() {
+            updateStats();
+            updateServicesTable();
+        });
+        
+        // Refresh data every 30 seconds
+        setInterval(function() {
+            updateStats();
+            updateServicesTable();
+        }, 30000);
+    });
+</script>
+{% endblock %}

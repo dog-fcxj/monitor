@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Service Monitor{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Settings</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <h3>Email Configuration</h3>
+        <form id="email-config-form">
+            <div class="mb-3">
+                <label for="smtp-server" class="form-label">SMTP Server</label>
+                <input type="text" class="form-control" id="smtp-server" value="{{ email_config.smtp_server if email_config else 'smtp.chinatelecom.cn' }}" required>
+            </div>
+            <div class="mb-3">
+                <label for="smtp-port" class="form-label">SMTP Port</label>
+                <input type="number" class="form-control" id="smtp-port" value="{{ email_config.smtp_port if email_config else 465 }}" required>
+            </div>
+            <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-control" id="username" value="{{ email_config.username if email_config else '' }}" required>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="password" value="{{ email_config.password if email_config else '' }}" required>
+            </div>
+            <div class="mb-3">
+                <label for="sender-email" class="form-label">Sender Email</label>
+                <input type="email" class="form-control" id="sender-email" value="{{ email_config.sender_email if email_config else '' }}" required>
+            </div>
+            <div class="mb-3">
+                <label for="recipient-email" class="form-label">Recipient Email</label>
+                <input type="email" class="form-control" id="recipient-email" value="{{ email_config.recipient_email if email_config else '' }}" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Configuration</button>
+        </form>
+    </div>
+    
+    <div class="col-md-6">
+        <h3>Test Email</h3>
+        <form id="test-email-form">
+            <div class="mb-3">
+                <label for="test-recipient" class="form-label">Recipient</label>
+                <input type="email" class="form-control" id="test-recipient" placeholder="Enter recipient email" required>
+            </div>
+            <button type="submit" class="btn btn-secondary">Send Test Email</button>
+        </form>
+        
+        <h3 class="mt-4">Report Configuration</h3>
+        <form id="report-config-form">
+            <div class="mb-3 form-check">
+                <input type="checkbox" class="form-check-input" id="report-enabled" {% if report_config and report_config.is_enabled %}checked{% endif %}>
+                <label class="form-check-label" for="report-enabled">Enable Scheduled Reports</label>
+            </div>
+            
+            <div class="mb-3">
+                <label for="schedule-type" class="form-label">Schedule Type</label>
+                <select class="form-select" id="schedule-type">
+                    <option value="daily" {% if report_config and report_config.schedule_type == 'daily' %}selected{% endif %}>Daily</option>
+                    <option value="weekly" {% if report_config and report_config.schedule_type == 'weekly' %}selected{% endif %}>Weekly</option>
+                    <option value="monthly" {% if report_config and report_config.schedule_type == 'monthly' %}selected{% endif %}>Monthly</option>
+                </select>
+            </div>
+            
+            <div class="mb-3">
+                <label for="time-of-day" class="form-label">Time of Day (24-hour format)</label>
+                <input type="text" class="form-control" id="time-of-day" placeholder="HH:MM" value="{% if report_config %}{{ report_config.time_of_day }}{% else %}09:00{% endif %}" required>
+            </div>
+            
+            <div class="mb-3" id="day-of-week-container">
+                <label for="day-of-week" class="form-label">Day of Week</label>
+                <select class="form-select" id="day-of-week">
+                    <option value="0" {% if report_config and report_config.day_of_week == 0 %}selected{% endif %}>Monday</option>
+                    <option value="1" {% if report_config and report_config.day_of_week == 1 %}selected{% endif %}>Tuesday</option>
+                    <option value="2" {% if report_config and report_config.day_of_week == 2 %}selected{% endif %}>Wednesday</option>
+                    <option value="3" {% if report_config and report_config.day_of_week == 3 %}selected{% endif %}>Thursday</option>
+                    <option value="4" {% if report_config and report_config.day_of_week == 4 %}selected{% endif %}>Friday</option>
+                    <option value="5" {% if report_config and report_config.day_of_week == 5 %}selected{% endif %}>Saturday</option>
+                    <option value="6" {% if report_config and report_config.day_of_week == 6 %}selected{% endif %}>Sunday</option>
+                </select>
+            </div>
+            
+            <div class="mb-3" id="day-of-month-container">
+                <label for="day-of-month" class="form-label">Day of Month</label>
+                <input type="number" class="form-control" id="day-of-month" min="1" max="31" value="{% if report_config and report_config.day_of_month %}{{ report_config.day_of_month }}{% else %}1{% endif %}">
+            </div>
+            
+            <div class="mb-3">
+                <label for="report-recipients" class="form-label">Report Recipients (comma-separated)</label>
+                <input type="text" class="form-control" id="report-recipients" placeholder="email1@example.com, email2@example.com" value="{% if report_config and report_config.recipient_emails %}{{ report_config.recipient_emails }}{% endif %}">
+                <div class="form-text">If left empty, will use the recipient email from email configuration</div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Save Report Configuration</button>
+        </form>
+        
+        <h3 class="mt-4">Manual Report</h3>
+        <button id="send-report-btn" class="btn btn-success">Send Report Now</button>
+        <div class="mt-2" id="report-status"></div>
+        
+        <h3 class="mt-4">System Information</h3>
+        <div class="card">
+            <div class="card-body">
+                <p><strong>Python Version:</strong> 3.9</p>
+                <p><strong>Flask Version:</strong> 2.3.2</p>
+                <p><strong>Database:</strong> SQLite</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Function to save email configuration
+    document.getElementById('email-config-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const config = {
+            smtp_server: document.getElementById('smtp-server').value,
+            smtp_port: parseInt(document.getElementById('smtp-port').value),
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+            sender_email: document.getElementById('sender-email').value,
+            recipient_email: document.getElementById('recipient-email').value
+        };
+        
+        fetch('/api/email_config', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(config)
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message || 'Email configuration saved successfully!');
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while saving the email configuration.');
+        });
+    });
+    
+    // Function to send test email
+    document.getElementById('test-email-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const recipient = document.getElementById('test-recipient').value;
+        
+        fetch('/api/test_email', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({recipient_email: recipient})
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while sending the test email.');
+        });
+    });
+    
+    // Function to save report configuration
+    document.getElementById('report-config-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const scheduleType = document.getElementById('schedule-type').value;
+        
+        const config = {
+            is_enabled: document.getElementById('report-enabled').checked,
+            schedule_type: scheduleType,
+            time_of_day: document.getElementById('time-of-day').value,
+            day_of_week: scheduleType === 'weekly' ? 
+                parseInt(document.getElementById('day-of-week').value) : null,
+            day_of_month: scheduleType === 'monthly' ? 
+                parseInt(document.getElementById('day-of-month').value) : null,
+            recipient_emails: document.getElementById('report-recipients').value || null
+        };
+        
+        fetch('/api/report_config', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(config)
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message || 'Report configuration saved successfully!');
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while saving the report configuration.');
+        });
+    });
+    
+    // Function to send report manually
+    document.getElementById('send-report-btn').addEventListener('click', function() {
+        const button = this;
+        const statusDiv = document.getElementById('report-status');
+        
+        // Disable button and show loading state
+        button.disabled = true;
+        button.textContent = 'Sending...';
+        statusDiv.innerHTML = '<div class="alert alert-info">Sending report...</div>';
+        
+        fetch('/api/send_report', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (response.ok) {
+                statusDiv.innerHTML = '<div class="alert alert-success">' + data.message + '</div>';
+            } else {
+                statusDiv.innerHTML = '<div class="alert alert-danger">' + data.message + '</div>';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            statusDiv.innerHTML = '<div class="alert alert-danger">An error occurred while sending the report.</div>';
+        })
+        .finally(() => {
+            // Re-enable button
+            button.disabled = false;
+            button.textContent = 'Send Report Now';
+        });
+    });
+    
+    // Show/hide schedule-specific fields based on schedule type
+    function toggleScheduleFields() {
+        const scheduleType = document.getElementById('schedule-type').value;
+        document.getElementById('day-of-week-container').style.display = scheduleType === 'weekly' ? 'block' : 'none';
+        document.getElementById('day-of-month-container').style.display = scheduleType === 'monthly' ? 'block' : 'none';
+    }
+    
+    // Set initial state of schedule fields
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set initial state
+        toggleScheduleFields();
+        
+        // Add event listener for changes
+        document.getElementById('schedule-type').addEventListener('change', toggleScheduleFields);
+        
+        // Load existing configurations
+        // Load email configuration
+        fetch('/api/email_config')
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            }
+            // If no config exists, just leave the form as is
+            return null;
+        })
+        .then(config => {
+            if (config) {
+                document.getElementById('smtp-server').value = config.smtp_server;
+                document.getElementById('smtp-port').value = config.smtp_port;
+                document.getElementById('username').value = config.username;
+                document.getElementById('sender-email').value = config.sender_email;
+                document.getElementById('recipient-email').value = config.recipient_email;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading email config:', error);
+        });
+        
+        // Load report configuration
+        fetch('/api/report_config')
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            }
+            // If no config exists, just leave the form as is
+            return null;
+        })
+        .then(config => {
+            if (config) {
+                document.getElementById('report-enabled').checked = config.is_enabled;
+                document.getElementById('schedule-type').value = config.schedule_type;
+                document.getElementById('time-of-day').value = config.time_of_day;
+                
+                // Trigger change event to show/hide schedule-specific fields
+                toggleScheduleFields();
+                
+                if (config.day_of_week !== null) {
+                    document.getElementById('day-of-week').value = config.day_of_week;
+                }
+                if (config.day_of_month !== null) {
+                    document.getElementById('day-of-month').value = config.day_of_month;
+                }
+                if (config.recipient_emails) {
+                    document.getElementById('report-recipients').value = config.recipient_emails;
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error loading report config:', error);
+        });
+    });
+</script>
+{% endblock %}
